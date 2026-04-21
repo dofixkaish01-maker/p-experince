@@ -189,3 +189,7 @@ export function setAllTimeline() {
     );
   }
 }
+
+export function setTechStackTimeline() {
+  // No animations needed for techstack section
+}

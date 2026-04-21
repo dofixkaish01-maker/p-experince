@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-# portfolio
-=======
 # My Portfolio Website - Overview 🚀
 
 This repository contains the open-source version of my personal portfolio website.  
@@ -66,4 +63,3 @@ This project is licensed under the Personal Portfolio License (PPL) v1.0.
 
 See the LICENSE file for full details
 
->>>>>>> 28e73c6 (first commit)

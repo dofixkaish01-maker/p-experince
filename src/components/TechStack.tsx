@@ -10,6 +10,7 @@ import {
   CylinderCollider,
   RapierRigidBody,
 } from "@react-three/rapier";
+import { setTechStackTimeline } from "./utils/GsapScroll";
 
 const textureLoader = new THREE.TextureLoader();
 const imageUrls = [
@@ -25,26 +26,46 @@ const imageUrls = [
 const textures = imageUrls.map((url) => textureLoader.load(url));
 
 const sphereGeometry = new THREE.SphereGeometry(1, 28, 28);
+const boxGeometry = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+const cylinderGeometry = new THREE.CylinderGeometry(0.8, 0.8, 1.5, 16);
 
-const spheres = [...Array(30)].map(() => ({
-  scale: [0.7, 1, 0.8, 1, 1][Math.floor(Math.random() * 5)],
-}));
+const objects = [
+  ...Array(15).fill(null).map(() => ({
+    geometry: sphereGeometry,
+    scale: [0.7, 1, 0.8, 1, 1][Math.floor(Math.random() * 5)],
+    type: 'sphere'
+  })),
+  ...Array(10).fill(null).map(() => ({
+    geometry: boxGeometry,
+    scale: [0.6, 0.8, 1][Math.floor(Math.random() * 3)],
+    type: 'box'
+  })),
+  ...Array(8).fill(null).map(() => ({
+    geometry: cylinderGeometry,
+    scale: [0.5, 0.7, 0.9][Math.floor(Math.random() * 3)],
+    type: 'cylinder'
+  })),
+];
 
-type SphereProps = {
+type TechObjectProps = {
   vec?: THREE.Vector3;
   scale: number;
+  geometry: THREE.BufferGeometry;
   r?: typeof THREE.MathUtils.randFloatSpread;
   material: THREE.MeshPhysicalMaterial;
   isActive: boolean;
+  type: string;
 };
 
-function SphereGeo({
+function TechObject({
   vec = new THREE.Vector3(),
   scale,
+  geometry,
   r = THREE.MathUtils.randFloatSpread,
   material,
   isActive,
-}: SphereProps) {
+  type,
+}: TechObjectProps) {
   const api = useRef<RapierRigidBody | null>(null);
 
   useFrame((_state, delta) => {
@@ -64,6 +85,28 @@ function SphereGeo({
     api.current?.applyImpulse(impulse, true);
   });
 
+  const getColliders = () => {
+    switch (type) {
+      case 'sphere':
+        return <BallCollider args={[scale]} />;
+      case 'box':
+        return <BallCollider args={[scale * 0.8]} />;
+      case 'cylinder':
+        return (
+          <>
+            <BallCollider args={[scale * 0.6]} />
+            <CylinderCollider
+              rotation={[Math.PI / 2, 0, 0]}
+              position={[0, 0, scale * 0.5]}
+              args={[scale * 0.3, scale * 0.6]}
+            />
+          </>
+        );
+      default:
+        return <BallCollider args={[scale]} />;
+    }
+  };
+
   return (
     <RigidBody
       linearDamping={0.75}
@@ -73,19 +116,14 @@ function SphereGeo({
       ref={api}
       colliders={false}
     >
-      <BallCollider args={[scale]} />
-      <CylinderCollider
-        rotation={[Math.PI / 2, 0, 0]}
-        position={[0, 0, 1.2 * scale]}
-        args={[0.15 * scale, 0.275 * scale]}
-      />
+      {getColliders()}
       <mesh
         castShadow
         receiveShadow
         scale={scale}
-        geometry={sphereGeometry}
+        geometry={geometry}
         material={material}
-        rotation={[0.3, 1, 1]}
+        rotation={[Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI]}
       />
     </RigidBody>
   );
@@ -126,8 +164,16 @@ function Pointer({ vec = new THREE.Vector3(), isActive }: PointerProps) {
 
 const TechStack = () => {
   const [isActive, setIsActive] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
     const handleScroll = () => {
       const scrollY = window.scrollY || document.documentElement.scrollTop;
       const threshold = document
@@ -147,8 +193,13 @@ const TechStack = () => {
       });
     });
     window.addEventListener("scroll", handleScroll);
+    
+    // Initialize GSAP timeline for techstack
+    setTechStackTimeline();
+    
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener('resize', checkMobile);
     };
   }, []);
   const materials = useMemo(() => {
@@ -168,64 +219,64 @@ const TechStack = () => {
 
   return (
     <div className="techstack">
-      <h2> My Techstack</h2>
 
-      <div className="techstack-wrapper">
-        <div className="techstack-card">
-          <h3>Programming & Frameworks</h3>
-          <p>Dart, Flutter, Kotlin, JavaScript (Node.js), PHP</p>
+      {!isMobile && (
+        <Canvas
+          shadows
+          gl={{ alpha: true, stencil: false, depth: false, antialias: false }}
+          camera={{ position: [0, 0, 20], fov: 32.5, near: 1, far: 100 }}
+          onCreated={(state) => (state.gl.toneMappingExposure = 1.5)}
+          className="tech-canvas"
+        >
+          <ambientLight intensity={1} />
+          <spotLight
+            position={[20, 20, 25]}
+            penumbra={1}
+            angle={0.2}
+            color="white"
+            castShadow
+            shadow-mapSize={[512, 512]}
+          />
+          <directionalLight position={[0, 5, -4]} intensity={2} />
+          <Physics gravity={[0, 0, 0]}>
+            <Pointer isActive={isActive} />
+            {objects.map((props, i) => (
+              <TechObject
+                key={i}
+                {...props}
+                material={materials[Math.floor(Math.random() * materials.length)]}
+                isActive={isActive}
+              />
+            ))}
+          </Physics>
+          <Environment
+            files="/models/char_enviorment.hdr"
+            environmentIntensity={0.5}
+            environmentRotation={[0, 4, 2]}
+          />
+          <EffectComposer enableNormalPass={false}>
+            <N8AO color="#0f002c" aoRadius={2} intensity={1.15} />
+          </EffectComposer>
+        </Canvas>
+      )}
+      
+      {isMobile && (
+        <div className="techstack-bg">
+          <div className="floating-particles">
+            {[...Array(20)].map((_, i) => (
+              <div 
+                key={i} 
+                className="particle"
+                style={{
+                  left: `${Math.random() * 100}%`,
+                  animationDelay: `${Math.random() * 5}s`,
+                  animationDuration: `${3 + Math.random() * 4}s`
+                }}
+              />
+            ))}
+          </div>
         </div>
-        <div className="techstack-card">
-          <h3>Tools & Platforms</h3>
-          <p>Android Studio, Visual Studio Code, Postman, Git & GitHub</p>
-        </div>
-        <div className="techstack-card">
-          <h3>Backend & Database</h3>
-          <p>Firebase, Supabase, MySQL, SQLite, NoSQL, mongoDB</p>
-        </div>
-        <div className="techstack-card">
-          <h3>Core Skills</h3>
-          <p>App Deployment (Play Store & App Store), State Management, REST API Integration, Payment Integration</p>
-        </div>
-      </div>
-
-      <Canvas
-        shadows
-        gl={{ alpha: true, stencil: false, depth: false, antialias: false }}
-        camera={{ position: [0, 0, 20], fov: 32.5, near: 1, far: 100 }}
-        onCreated={(state) => (state.gl.toneMappingExposure = 1.5)}
-        className="tech-canvas"
-      >
-        <ambientLight intensity={1} />
-        <spotLight
-          position={[20, 20, 25]}
-          penumbra={1}
-          angle={0.2}
-          color="white"
-          castShadow
-          shadow-mapSize={[512, 512]}
-        />
-        <directionalLight position={[0, 5, -4]} intensity={2} />
-        <Physics gravity={[0, 0, 0]}>
-          <Pointer isActive={isActive} />
-          {spheres.map((props, i) => (
-            <SphereGeo
-              key={i}
-              {...props}
-              material={materials[Math.floor(Math.random() * materials.length)]}
-              isActive={isActive}
-            />
-          ))}
-        </Physics>
-        <Environment
-          files="/models/char_enviorment.hdr"
-          environmentIntensity={0.5}
-          environmentRotation={[0, 4, 2]}
-        />
-        <EffectComposer enableNormalPass={false}>
-          <N8AO color="#0f002c" aoRadius={2} intensity={1.15} />
-        </EffectComposer>
-      </Canvas>
+      )}
     </div>
   );
 };
