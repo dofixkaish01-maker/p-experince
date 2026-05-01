@@ -202,33 +202,40 @@
   margin: 0;
   margin-top: -20px;
   margin-left: 20px;
-  font-family: "Geist", sans-serif;
-  font-weight: 600;
+  font-family: "Roboto Mono", monospace;
+  font-weight: 700;
   font-size: 32px;
   line-height: 40px;
   position: relative;
-  display: flex;
-  flex-wrap: nowrap;
+  display: inline-flex;
+  flex-wrap: wrap;
   text-transform: uppercase;
-  letter-spacing: 2px;
+  letter-spacing: 0.3em;
+  font-style: normal;
 }
 .landing-h2-info-1 {
-  position: absolute;
-  top: 0;
+  position: relative;
+  top: auto;
+  left: auto;
+  margin-left: 0.5em;
+  display: inline-block;
 }
 h2.landing-info-h2 {
   color: #c481ff;
   font-size: 42px;
   width: 120%;
   margin: 0;
-  font-family: "Geist", sans-serif;
-  font-weight: 600;
+  font-family: "Roboto Mono", monospace;
+  font-weight: 700;
   position: relative;
   margin-left: -5px;
+  letter-spacing: 0.3em;
 }
 .landing-h2-2 {
-  position: absolute;
-  top: 0;
+  position: relative;
+  top: auto;
+  left: auto;
+  margin-left: 0.5em;
 }
 .landing-info-h2::after {
   content: "";
